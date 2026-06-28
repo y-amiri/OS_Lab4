@@ -4,8 +4,11 @@
 #include "memlayout.h"
 #include "mmu.h"
 #include "proc.h"
+#include "spinlock.h"
 #include "x86.h"
 #include "syscall.h"
+
+int syscall_count_cpu[NCPU][25];
 
 // User code makes a system call with INT T_SYSCALL.
 // System call number in %eax.
@@ -103,6 +106,18 @@ extern int sys_unlink(void);
 extern int sys_wait(void);
 extern int sys_write(void);
 extern int sys_uptime(void);
+extern int sys_getcount(void);
+extern int sys_getcpucount(void);
+extern int sys_produce(void);
+extern int sys_consume(void);
+extern int sys_rwinit(void);
+extern int sys_rwacquire_read(void);
+extern int sys_rwrelease_read(void);
+extern int sys_rwacquire_write(void);
+extern int sys_rwrelease_write(void);
+extern int sys_tinit(void);
+extern int sys_tacquire(void);
+extern int sys_trelease(void);
 
 static int (*syscalls[])(void) = {
 [SYS_fork]    sys_fork,
@@ -126,6 +141,18 @@ static int (*syscalls[])(void) = {
 [SYS_link]    sys_link,
 [SYS_mkdir]   sys_mkdir,
 [SYS_close]   sys_close,
+[SYS_getcount]    sys_getcount,
+[SYS_getcpucount] sys_getcpucount,
+[SYS_produce]   sys_produce,
+[SYS_consume]   sys_consume,
+[SYS_rwinit]          sys_rwinit,
+[SYS_rwacquire_read]  sys_rwacquire_read,
+[SYS_rwrelease_read]  sys_rwrelease_read,
+[SYS_rwacquire_write] sys_rwacquire_write,
+[SYS_rwrelease_write] sys_rwrelease_write,
+[SYS_tinit]     sys_tinit,
+[SYS_tacquire]  sys_tacquire,
+[SYS_trelease]  sys_trelease,
 };
 
 void
@@ -136,10 +163,49 @@ syscall(void)
 
   num = curproc->tf->eax;
   if(num > 0 && num < NELEM(syscalls) && syscalls[num]) {
+    
+    pushcli();
+    int cpu_id = cpuid();
+    syscall_count_cpu[cpu_id][num]++;
+    popcli();
+
     curproc->tf->eax = syscalls[num]();
   } else {
     cprintf("%d %s: unknown sys call %d\n",
             curproc->pid, curproc->name, num);
     curproc->tf->eax = -1;
   }
+}
+
+int
+sys_getcount(void)
+{
+  int num;
+  int total = 0;
+
+  if(argint(0, &num) < 0)
+    return -1;
+  if(num < 0 || num >= 25)
+    return -1;
+
+  for(int i = 0; i < NCPU; i++) {
+    total += syscall_count_cpu[i][num];
+  }
+
+  return total;
+}
+
+int
+sys_getcpucount(void)
+{
+  int cpu_id;
+  int num;
+
+  if(argint(0, &cpu_id) < 0 || argint(1, &num) < 0)
+    return -1;
+  
+  if(cpu_id < 0 || cpu_id >= NCPU || num < 0 || num >= 25)
+    return -1;
+
+  return syscall_count_cpu[cpu_id][num];
 }

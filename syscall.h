@@ -20,3 +20,15 @@
 #define SYS_link   19
 #define SYS_mkdir  20
 #define SYS_close  21
+#define SYS_getcount 22
+#define SYS_getcpucount 23
+#define SYS_produce 24
+#define SYS_consume 25
+#define SYS_rwinit 26
+#define SYS_rwacquire_read 27
+#define SYS_rwrelease_read 28
+#define SYS_rwacquire_write 29
+#define SYS_rwrelease_write 30
+#define SYS_tinit 31
+#define SYS_tacquire 32
+#define SYS_trelease 33

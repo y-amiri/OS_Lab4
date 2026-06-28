@@ -23,6 +23,18 @@ int getpid(void);
 char* sbrk(int);
 int sleep(int);
 int uptime(void);
+int getcount(int);
+int getcpucount(int, int);
+int produce(int);
+int consume(void);
+int rwinit(void);
+int rwacquire_read(void);
+int rwrelease_read(void);
+int rwacquire_write(void);
+int rwrelease_write(void);
+int tinit(void);
+int tacquire(void);
+int trelease(void);
 
 // ulib.c
 int stat(const char*, struct stat*);
